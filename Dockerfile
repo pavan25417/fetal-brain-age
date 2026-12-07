@@ -17,8 +17,9 @@ ENV HOME=/home/user PATH=/home/user/.local/bin:$PATH PYTHONUNBUFFERED=1 \
 WORKDIR /home/user/app
 COPY --chown=user backend/requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
-COPY --chown=user backend/app.py backend/model.py ./backend/
+COPY --chown=user backend/app.py backend/inference.py ./backend/
 COPY --chown=user --from=web /web/dist ./dist
 WORKDIR /home/user/app/backend
+ENV PORT=7860
 EXPOSE 7860
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT}"]

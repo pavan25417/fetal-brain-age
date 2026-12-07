@@ -3,5 +3,6 @@ node_modules
 dist
 backend/__pycache__
 backend/*.pth
+backend/*.onnx
 samples
 .git

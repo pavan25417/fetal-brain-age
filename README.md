@@ -2,7 +2,7 @@
 
 Estimates a fetus's **gestational age (19–42 weeks)** from three fetal brain MRI slices, one per plane (axial, coronal and sagittal). It started as my final-year research project at VIT.
 
-**Stack:** PyTorch · timm (ConvNeXt V2) · OpenCV · FastAPI · Vite · Docker · hosted on Hugging Face Spaces
+**Stack:** PyTorch · timm (ConvNeXt V2) · ONNX Runtime · OpenCV · FastAPI · Vite · Docker · hosted on Render, model on the [Hugging Face Hub](https://huggingface.co/pavan25417/fetal-brain-age)
 
 ## How it works
 
@@ -30,14 +30,24 @@ Estimates a fetus's **gestational age (19–42 weeks)** from three fetal brain M
 | R² | **0.93** |
 | Within ±1 week | 62.5% of predictions |
 
-## Run it
+## Serving with ONNX
 
-The trained weights (113 MB) are stored on the Hugging Face Hub rather than in git. The server downloads them on first start when `WEIGHTS_REPO` is set, or loads `backend/best_fetal_model.pth` if that file exists.
+The model was trained in PyTorch, but PyTorch needs about 550 MB of RAM just to serve it, which is more than a free 512 MB server allows. `backend/export_onnx.py` converts the trained weights to ONNX, and the web server runs that file with **ONNX Runtime** instead:
+
+| | PyTorch | ONNX Runtime |
+|---|---|---|
+| Memory while serving | ~550 MB | ~270 MB idle, ~360 MB under load |
+| Docker image | 1.6 GB | 0.6 GB |
+| Prediction | 22.8453 weeks | 22.8453 weeks (difference < 0.00001) |
+
+Both model files live on the Hugging Face Hub (they're 113 MB each, too large for GitHub). The server downloads `fetal_age.onnx` on first start.
+
+## Run it
 
 ```bash
 # with Docker
 docker build -t fetal-brain-age .
-docker run -p 7860:7860 -e WEIGHTS_REPO=<hf-user>/fetal-brain-age fetal-brain-age
+docker run -p 7860:7860 fetal-brain-age
 # open http://localhost:7860
 ```
 
@@ -48,6 +58,8 @@ pip install -r backend/requirements.txt
 npm install && npm run build          # builds the website into dist/
 cd backend && uvicorn app:app --port 8000
 ```
+
+To work on the model itself or re-export it, install `backend/requirements-train.txt`, then run `python export_onnx.py`. Use `--check a.jpg c.jpg s.jpg` to compare PyTorch and ONNX on three images.
 
 For frontend work, run `npm run dev`. The Vite dev server forwards `/api` to port 8000.
 

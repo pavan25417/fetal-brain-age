@@ -33,3 +33,4 @@ __pycache__/
 
 # Sample scans are kept local
 samples/
+*.onnx
