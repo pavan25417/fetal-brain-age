@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fetal Brain Age Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <div id="app">
+      <header class="app-header">
+        <div class="logo">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 6V12L16 14" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h1>Fetal Brain Age <span>Detection</span></h1>
+        </div>
+        <p class="subtitle" style="font-size: 0.95rem;">via Multi-Plane CNN</p>
+      </header>
+
+      <main class="main-content">
+        <!-- Upload State -->
+        <section id="upload-section" class="state-section active">
+          <div class="section-header">
+            <h2>Upload MRI Data</h2>
+            <p>Please provide the three standard anatomical planes to begin analysis.</p>
+          </div>
+          
+          <div class="upload-single-zone">
+            <div class="upload-card single-card" id="card-all">
+              <div class="card-title">Upload MRI Planes (Axial, Coronal, Sagittal)</div>
+              <div class="drop-zone" id="drop-all">
+                <input type="file" id="input-all" accept="image/*" multiple hidden />
+                <div class="drop-content" id="drop-all-content">
+                  <span class="icon">+</span>
+                  <p>Click or Drop Exactly 3 Images Here</p>
+                </div>
+                <div class="preview-grid hidden" id="preview-all-container">
+                  <div class="preview-item">
+                    <img src="" alt="Axial Preview" id="preview-axial" />
+                    <span class="plane-label">Axial</span>
+                  </div>
+                  <div class="preview-item">
+                    <img src="" alt="Coronal Preview" id="preview-coronal" />
+                    <span class="plane-label">Coronal</span>
+                  </div>
+                  <div class="preview-item">
+                    <img src="" alt="Sagittal Preview" id="preview-sagittal" />
+                    <span class="plane-label">Sagittal</span>
+                  </div>
+                  <button class="remove-btn" id="remove-all-btn">Clear All</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-container">
+            <button id="analyze-btn" disabled>
+              <span class="btn-text">Initialize Analysis</span>
+              <div class="btn-glow"></div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Scanning State -->
+        <section id="scanning-section" class="state-section">
+          <div class="scanner-container">
+            <div class="brain-wireframe">
+              <div class="scan-line"></div>
+              <svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="pulse-svg">
+                <circle cx="100" cy="100" r="90" stroke="rgba(0, 229, 255, 0.2)" stroke-width="2" stroke-dasharray="10 10"/>
+                <circle cx="100" cy="100" r="70" stroke="rgba(0, 229, 255, 0.5)" stroke-width="1"/>
+                <circle cx="100" cy="100" r="50" stroke="#00E5FF" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="scan-status">
+              <h2 id="scan-text">Running Attention U-Net...</h2>
+              <div class="progress-bar-container">
+                <div class="progress-bar" id="scan-progress"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Results State -->
+        <section id="results-section" class="state-section">
+          <div class="results-header">
+            <h2>Analysis Complete</h2>
+            <button id="reset-btn" class="secondary-btn">New Scan</button>
+          </div>
+          
+          <div class="results-grid">
+            <div class="result-card primary-result">
+              <h3>Estimated Gestational Age</h3>
+              <div class="age-display">
+                <span class="age-value" id="res-age">--</span>
+                <span class="age-unit">Weeks</span>
+              </div>
+              <p class="confidence">Confidence Score (CCC): <span class="highlight">0.9621</span></p>
+            </div>
+
+            <div class="result-card attention-card">
+              <h3>Grad-CAM Attention Focus</h3>
+              <p class="card-desc">Contribution of each plane to the final estimation.</p>
+              
+              <div class="weight-list">
+                <div class="weight-item">
+                  <div class="weight-label">
+                    <span>Coronal</span>
+                    <span id="res-w-coronal">--%</span>
+                  </div>
+                  <div class="weight-track"><div class="weight-fill coronal-fill" id="bar-coronal"></div></div>
+                </div>
+                <div class="weight-item">
+                  <div class="weight-label">
+                    <span>Axial</span>
+                    <span id="res-w-axial">--%</span>
+                  </div>
+                  <div class="weight-track"><div class="weight-fill axial-fill" id="bar-axial"></div></div>
+                </div>
+                <div class="weight-item">
+                  <div class="weight-label">
+                    <span>Sagittal</span>
+                    <span id="res-w-sagittal">--%</span>
+                  </div>
+                  <div class="weight-track"><div class="weight-fill sagittal-fill" id="bar-sagittal"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="edge-maps-section">
+            <h3>Extracted 2-Channel Inputs (Original + Sobel Edge)</h3>
+            <div class="edge-maps-grid">
+              <div class="edge-card">
+                <div class="img-wrapper">
+                  <img id="res-img-axial" src="" alt="Axial Edge Map" class="filtered-img">
+                  <div class="scan-overlay"></div>
+                </div>
+                <span>Axial</span>
+              </div>
+              <div class="edge-card">
+                <div class="img-wrapper">
+                  <img id="res-img-coronal" src="" alt="Coronal Edge Map" class="filtered-img">
+                  <div class="scan-overlay"></div>
+                </div>
+                <span>Coronal</span>
+              </div>
+              <div class="edge-card">
+                <div class="img-wrapper">
+                  <img id="res-img-sagittal" src="" alt="Sagittal Edge Map" class="filtered-img">
+                  <div class="scan-overlay"></div>
+                </div>
+                <span>Sagittal</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Methodology State (Optional/Reference) -->
+        <section id="methodology-section" class="state-section">
+          <div class="section-header">
+            <h2>Model Methodology</h2>
+            <p>Understanding the deep learning pipeline behind NeuroScan.</p>
+          </div>
+          
+          <div class="methodology-grid">
+            <div class="methodology-card">
+              <h3>System Architecture</h3>
+              <p>A multi-stage pipeline: Attention U-Net for ROI cropping, Sobel edge generation, a ConvNeXt V2 backbone, and simple attention fusion.</p>
+              <div class="diagram-wrapper">
+                <img src="./architecture_diagram.png" alt="Architecture Diagram">
+              </div>
+            </div>
+            
+            <div class="methodology-card">
+              <h3>Data Flow</h3>
+              <p>End-to-end processing from raw MRI slices to high-precision clinical gestational age prediction (19 to 42 weeks).</p>
+              <div class="diagram-wrapper">
+                <img src="./dataflow_diagram.png" alt="Data Flow Diagram">
+              </div>
+            </div>
+          </div>
+          
+          <div class="action-container">
+            <button id="back-from-methodology" class="secondary-btn">Back to Analysis</button>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="app-footer">
+        <button id="view-methodology" class="link-btn">View Model Methodology</button>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+.venv
+node_modules
+dist
+backend/__pycache__
+backend/*.pth
+samples
+.git
