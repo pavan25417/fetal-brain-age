@@ -2,6 +2,8 @@
 
 Estimates a fetus's **gestational age (19–42 weeks)** from three fetal brain MRI slices, one per plane (axial, coronal and sagittal). It started as my final-year research project at VIT.
 
+**Live demo:** https://fetal-brain-age.onrender.com (free hosting: the first visit after a quiet spell takes about a minute to wake up, and each prediction takes a few seconds)
+
 **Stack:** PyTorch · timm (ConvNeXt V2) · ONNX Runtime · OpenCV · FastAPI · Vite · Docker · hosted on Render, model on the [Hugging Face Hub](https://huggingface.co/pavan25417/fetal-brain-age)
 
 ## How it works
