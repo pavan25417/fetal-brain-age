@@ -3,213 +3,124 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fetal Brain Age Detection</title>
+    <title>Fetal brain age from MRI</title>
+    <meta name="description" content="Estimate gestational age from three fetal brain MRI slices. A research demo from a final-year project at VIT." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
   </head>
   <body>
-    <div id="app">
-      <header class="app-header">
-        <div class="logo">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M12 6V12L16 14" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <h1>Fetal Brain Age <span>Detection</span></h1>
+    <header class="masthead">
+      <div class="wrap">
+        <h1>Fetal brain age from MRI</h1>
+        <p class="lede">Give the model one axial, one coronal and one sagittal slice of a fetal brain MRI. It estimates the gestational age in weeks, anywhere from 19 to 42.</p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="step" aria-labelledby="add-heading">
+        <h2 id="add-heading">Add the three slices</h2>
+        <p class="muted">JPG or PNG, one file per plane, up to 10 MB each. Files with "ax", "cor" or "sag" in the name are sorted for you.</p>
+
+        <div class="drop" id="drop-all" tabindex="0" role="button" aria-describedby="drop-hint">
+          <input type="file" id="input-all" accept="image/*" multiple hidden />
+          <div class="drop-empty" id="drop-all-content">
+            <p class="drop-title">Drop three images here, or click to choose them</p>
+            <p class="muted" id="drop-hint">Select all three at once.</p>
+          </div>
+
+          <div class="films hidden" id="preview-all-container">
+            <figure class="film">
+              <img src="" alt="Uploaded slice 1" id="preview-0" />
+              <figcaption><label class="visually-hidden" for="plane-0">Plane of slice 1</label>
+                <select class="plane-select" id="plane-0"><option value="axial">Axial</option><option value="coronal">Coronal</option><option value="sagittal">Sagittal</option></select></figcaption>
+            </figure>
+            <figure class="film">
+              <img src="" alt="Uploaded slice 2" id="preview-1" />
+              <figcaption><label class="visually-hidden" for="plane-1">Plane of slice 2</label>
+                <select class="plane-select" id="plane-1"><option value="axial">Axial</option><option value="coronal">Coronal</option><option value="sagittal">Sagittal</option></select></figcaption>
+            </figure>
+            <figure class="film">
+              <img src="" alt="Uploaded slice 3" id="preview-2" />
+              <figcaption><label class="visually-hidden" for="plane-2">Plane of slice 3</label>
+                <select class="plane-select" id="plane-2"><option value="axial">Axial</option><option value="coronal">Coronal</option><option value="sagittal">Sagittal</option></select></figcaption>
+            </figure>
+          </div>
         </div>
-        <p class="subtitle" style="font-size: 0.95rem;">via Multi-Plane CNN</p>
-      </header>
 
-      <main class="main-content">
-        <!-- Upload State -->
-        <section id="upload-section" class="state-section active">
-          <div class="section-header">
-            <h2>Upload MRI Data</h2>
-            <p>Please provide the three standard anatomical planes to begin analysis.</p>
+        <div class="controls">
+          <button id="analyze-btn" class="btn" disabled>Estimate age</button>
+          <button id="remove-all-btn" class="btn quiet hidden" type="button">Choose other files</button>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="step result hidden" id="results-section" aria-labelledby="result-heading">
+        <h2 id="result-heading">Estimated gestational age</h2>
+        <p class="age"><span id="res-age">--</span> weeks</p>
+        <p class="muted" id="res-range"></p>
+
+        <figure class="ruler" aria-hidden="true">
+          <div class="ruler-track" id="ruler-track">
+            <div class="ruler-band" id="ruler-band"></div>
+            <div class="ruler-mark" id="ruler-mark"></div>
           </div>
-          
-          <div class="upload-single-zone">
-            <div class="upload-card single-card" id="card-all">
-              <div class="card-title">Upload MRI Planes (Axial, Coronal, Sagittal)</div>
-              <div class="drop-zone" id="drop-all">
-                <input type="file" id="input-all" accept="image/*" multiple hidden />
-                <div class="drop-content" id="drop-all-content">
-                  <span class="icon">+</span>
-                  <p>Click or Drop Exactly 3 Images Here</p>
-                </div>
-                <div class="preview-grid hidden" id="preview-all-container">
-                  <div class="preview-item">
-                    <img src="" alt="Uploaded scan 1" id="preview-0" />
-                    <select class="plane-select" id="plane-0" aria-label="Plane of scan 1">
-                      <option value="axial">Axial</option>
-                      <option value="coronal">Coronal</option>
-                      <option value="sagittal">Sagittal</option>
-                    </select>
-                  </div>
-                  <div class="preview-item">
-                    <img src="" alt="Uploaded scan 2" id="preview-1" />
-                    <select class="plane-select" id="plane-1" aria-label="Plane of scan 2">
-                      <option value="axial">Axial</option>
-                      <option value="coronal">Coronal</option>
-                      <option value="sagittal">Sagittal</option>
-                    </select>
-                  </div>
-                  <div class="preview-item">
-                    <img src="" alt="Uploaded scan 3" id="preview-2" />
-                    <select class="plane-select" id="plane-2" aria-label="Plane of scan 3">
-                      <option value="axial">Axial</option>
-                      <option value="coronal">Coronal</option>
-                      <option value="sagittal">Sagittal</option>
-                    </select>
-                  </div>
-                  <p class="plane-hint">Check each scan's plane. Change one and the other swaps.</p>
-                  <button class="remove-btn" id="remove-all-btn">Clear All</button>
-                </div>
-              </div>
+          <div class="ruler-ticks" id="ruler-ticks"></div>
+          <div class="ruler-terms">
+            <span style="left: 0%">Second trimester</span>
+            <span style="left: 39.13%">Third trimester from week 28</span>
+          </div>
+        </figure>
+
+        <div class="split">
+          <div>
+            <h3>How much each plane counted</h3>
+            <p class="muted small">The model learns how far to trust each slice for this patient. The three weights add up to 100%.</p>
+            <dl class="weights">
+              <div><dt>Axial</dt><dd><span id="res-w-axial">--</span><div class="weight-track"><i id="bar-axial"></i></div></dd></div>
+              <div><dt>Coronal</dt><dd><span id="res-w-coronal">--</span><div class="weight-track"><i id="bar-coronal"></i></div></dd></div>
+              <div><dt>Sagittal</dt><dd><span id="res-w-sagittal">--</span><div class="weight-track"><i id="bar-sagittal"></i></div></dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>What the model saw</h3>
+            <p class="muted small">Each slice is cropped to the brain and paired with its Sobel edge map. The two go in together as one input.</p>
+            <div class="inputs">
+              <figure><img id="res-img-axial" src="" alt="Axial slice after cropping, next to its edge map"><figcaption>Axial</figcaption></figure>
+              <figure><img id="res-img-coronal" src="" alt="Coronal slice after cropping, next to its edge map"><figcaption>Coronal</figcaption></figure>
+              <figure><img id="res-img-sagittal" src="" alt="Sagittal slice after cropping, next to its edge map"><figcaption>Sagittal</figcaption></figure>
             </div>
           </div>
+        </div>
 
-          <div class="action-container">
-            <button id="analyze-btn" disabled>
-              <span class="btn-text">Initialize Analysis</span>
-              <div class="btn-glow"></div>
-            </button>
-          </div>
-        </section>
+        <button id="reset-btn" class="btn quiet" type="button">Start again with new slices</button>
+      </section>
 
-        <!-- Scanning State -->
-        <section id="scanning-section" class="state-section">
-          <div class="scanner-container">
-            <div class="brain-wireframe">
-              <div class="scan-line"></div>
-              <svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="pulse-svg">
-                <circle cx="100" cy="100" r="90" stroke="rgba(0, 229, 255, 0.2)" stroke-width="2" stroke-dasharray="10 10"/>
-                <circle cx="100" cy="100" r="70" stroke="rgba(0, 229, 255, 0.5)" stroke-width="1"/>
-                <circle cx="100" cy="100" r="50" stroke="#00E5FF" stroke-width="2"/>
-              </svg>
-            </div>
-            <div class="scan-status">
-              <h2 id="scan-text">Uploading scans...</h2>
-              <div class="progress-bar-container">
-                <div class="progress-bar" id="scan-progress"></div>
-              </div>
-            </div>
+      <section class="about" aria-labelledby="about-heading">
+        <h2 id="about-heading">About the model</h2>
+        <div class="about-grid">
+          <div>
+            <p>Trained on fetal brain MRI from 741 patients (518 for training, 111 for validation, 112 for testing). On the test patients it was off by 1.02 weeks on average, about 7 days, and 62.5% of its estimates were within a week of the true age.</p>
+            <p>All three slices pass through one shared ConvNeXt V2 encoder, so it learns a single set of brain features. An attention step then decides how much each plane should count.</p>
           </div>
-        </section>
+          <div>
+            <p>During training an Attention U-Net found the brain for cropping. This demo uses a quicker threshold-and-contour crop so it runs on a small free server, which can move the estimate slightly.</p>
+            <p class="caution">This is a research project, not a medical device. Don't use it to make decisions about a pregnancy.</p>
+          </div>
+        </div>
+        <details>
+          <summary>Show the architecture and data-flow diagrams</summary>
+          <img src="./architecture_diagram.png" alt="Architecture: three planes, shared ConvNeXt V2 encoder, attention fusion, age regressor" loading="lazy">
+          <img src="./dataflow_diagram.png" alt="Data flow from raw MRI slices to the age estimate" loading="lazy">
+        </details>
+      </section>
+    </main>
 
-        <!-- Results State -->
-        <section id="results-section" class="state-section">
-          <div class="results-header">
-            <h2>Analysis Complete</h2>
-            <button id="reset-btn" class="secondary-btn">New Scan</button>
-          </div>
-          
-          <div class="results-grid">
-            <div class="result-card primary-result">
-              <h3>Estimated Gestational Age</h3>
-              <div class="age-display">
-                <span class="age-value" id="res-age">--</span>
-                <span class="age-unit">Weeks</span>
-              </div>
-              <p class="confidence">Average error on the test set: <span class="highlight">&plusmn;1.02 weeks</span></p>
-            </div>
-
-            <div class="result-card attention-card">
-              <h3>Plane Attention Weights</h3>
-              <p class="card-desc">Contribution of each plane to the final estimation.</p>
-              
-              <div class="weight-list">
-                <div class="weight-item">
-                  <div class="weight-label">
-                    <span>Coronal</span>
-                    <span id="res-w-coronal">--%</span>
-                  </div>
-                  <div class="weight-track"><div class="weight-fill coronal-fill" id="bar-coronal"></div></div>
-                </div>
-                <div class="weight-item">
-                  <div class="weight-label">
-                    <span>Axial</span>
-                    <span id="res-w-axial">--%</span>
-                  </div>
-                  <div class="weight-track"><div class="weight-fill axial-fill" id="bar-axial"></div></div>
-                </div>
-                <div class="weight-item">
-                  <div class="weight-label">
-                    <span>Sagittal</span>
-                    <span id="res-w-sagittal">--%</span>
-                  </div>
-                  <div class="weight-track"><div class="weight-fill sagittal-fill" id="bar-sagittal"></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="edge-maps-section">
-            <h3>What the model saw: cropped scan | Sobel edge map</h3>
-            <div class="edge-maps-grid">
-              <div class="edge-card">
-                <div class="img-wrapper">
-                  <img id="res-img-axial" src="" alt="Axial cropped scan and edge map" class="filtered-img">
-                  <div class="scan-overlay"></div>
-                </div>
-                <span>Axial</span>
-              </div>
-              <div class="edge-card">
-                <div class="img-wrapper">
-                  <img id="res-img-coronal" src="" alt="Coronal cropped scan and edge map" class="filtered-img">
-                  <div class="scan-overlay"></div>
-                </div>
-                <span>Coronal</span>
-              </div>
-              <div class="edge-card">
-                <div class="img-wrapper">
-                  <img id="res-img-sagittal" src="" alt="Sagittal cropped scan and edge map" class="filtered-img">
-                  <div class="scan-overlay"></div>
-                </div>
-                <span>Sagittal</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Methodology State (Optional/Reference) -->
-        <section id="methodology-section" class="state-section">
-          <div class="section-header">
-            <h2>Model Methodology</h2>
-            <p>How the model turns three MRI slices into one age estimate.</p>
-          </div>
-          
-          <div class="methodology-grid">
-            <div class="methodology-card">
-              <h3>System Architecture</h3>
-              <p>In training, an Attention U-Net segmented the brain for cropping; this demo uses a faster threshold-and-contour crop. Each crop gets a Sobel edge map as a second channel, goes through a shared ConvNeXt V2 encoder, and attention fusion weighs the three planes.</p>
-              <div class="diagram-wrapper">
-                <img src="./architecture_diagram.png" alt="Architecture Diagram">
-              </div>
-            </div>
-            
-            <div class="methodology-card">
-              <h3>Data Flow</h3>
-              <p>End-to-end processing from raw MRI slices to high-precision clinical gestational age prediction (19 to 42 weeks).</p>
-              <div class="diagram-wrapper">
-                <img src="./dataflow_diagram.png" alt="Data Flow Diagram">
-              </div>
-            </div>
-          </div>
-          
-          <div class="action-container">
-            <button id="back-from-methodology" class="secondary-btn">Back to Analysis</button>
-          </div>
-        </section>
-
-      </main>
-
-      <footer class="app-footer">
-        <button id="view-methodology" class="link-btn">View Model Methodology</button>
-      </footer>
-    </div>
+    <footer class="wrap foot">
+      <p>Final-year research project, Vellore Institute of Technology. <a href="https://github.com/pavan25417/fetal-brain-age">Code on GitHub</a></p>
+    </footer>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
