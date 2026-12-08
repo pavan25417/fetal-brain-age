@@ -13,7 +13,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from inference import preprocess_image
+from inference import input_preview, preprocess_image
 
 BACKEND_DIR = Path(__file__).resolve().parent
 MODEL_FILE = "fetal_age.onnx"
@@ -72,7 +72,12 @@ async def predict_age(
         inputs = {plane: preprocess_image(data) for plane, data in zip(PLANES, images)}
         age, weights = session.run(None, inputs)
 
-        return {"ga_weeks": round(float(age.item()), 2), "weights": to_percentages(weights[0])}
+        return {
+            "ga_weeks": round(float(age.item()), 2),
+            "weights": to_percentages(weights[0]),
+            # what the model actually saw, so the page can show the real edge maps
+            "inputs": {plane: input_preview(x) for plane, x in inputs.items()},
+        }
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

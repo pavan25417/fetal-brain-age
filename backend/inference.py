@@ -3,6 +3,8 @@
 No PyTorch here, so the server can run with ONNX Runtime alone.
 """
 
+import base64
+
 import cv2
 import numpy as np
 
@@ -86,3 +88,13 @@ def preprocess_image(image_bytes: bytes) -> np.ndarray:
     
     # 8. Add a batch dimension
     return stacked[np.newaxis].astype(np.float32)  # Shape: (1, 2, 224, 224)
+
+
+def input_preview(stacked: np.ndarray) -> str:
+    """The two model channels side by side (cropped MRI | Sobel edge map) as a PNG data URL."""
+    mri, edges = stacked[0]
+    pair = np.hstack([mri, edges])
+    ok, png = cv2.imencode(".png", (pair * 255).clip(0, 255).astype(np.uint8))
+    if not ok:
+        return ""
+    return "data:image/png;base64," + base64.b64encode(png.tobytes()).decode("ascii")

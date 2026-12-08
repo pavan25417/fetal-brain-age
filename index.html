@@ -41,17 +41,30 @@
                 </div>
                 <div class="preview-grid hidden" id="preview-all-container">
                   <div class="preview-item">
-                    <img src="" alt="Axial Preview" id="preview-axial" />
-                    <span class="plane-label">Axial</span>
+                    <img src="" alt="Uploaded scan 1" id="preview-0" />
+                    <select class="plane-select" id="plane-0" aria-label="Plane of scan 1">
+                      <option value="axial">Axial</option>
+                      <option value="coronal">Coronal</option>
+                      <option value="sagittal">Sagittal</option>
+                    </select>
                   </div>
                   <div class="preview-item">
-                    <img src="" alt="Coronal Preview" id="preview-coronal" />
-                    <span class="plane-label">Coronal</span>
+                    <img src="" alt="Uploaded scan 2" id="preview-1" />
+                    <select class="plane-select" id="plane-1" aria-label="Plane of scan 2">
+                      <option value="axial">Axial</option>
+                      <option value="coronal">Coronal</option>
+                      <option value="sagittal">Sagittal</option>
+                    </select>
                   </div>
                   <div class="preview-item">
-                    <img src="" alt="Sagittal Preview" id="preview-sagittal" />
-                    <span class="plane-label">Sagittal</span>
+                    <img src="" alt="Uploaded scan 3" id="preview-2" />
+                    <select class="plane-select" id="plane-2" aria-label="Plane of scan 3">
+                      <option value="axial">Axial</option>
+                      <option value="coronal">Coronal</option>
+                      <option value="sagittal">Sagittal</option>
+                    </select>
                   </div>
+                  <p class="plane-hint">Check each scan's plane. Change one and the other swaps.</p>
                   <button class="remove-btn" id="remove-all-btn">Clear All</button>
                 </div>
               </div>
@@ -78,7 +91,7 @@
               </svg>
             </div>
             <div class="scan-status">
-              <h2 id="scan-text">Running Attention U-Net...</h2>
+              <h2 id="scan-text">Uploading scans...</h2>
               <div class="progress-bar-container">
                 <div class="progress-bar" id="scan-progress"></div>
               </div>
@@ -100,11 +113,11 @@
                 <span class="age-value" id="res-age">--</span>
                 <span class="age-unit">Weeks</span>
               </div>
-              <p class="confidence">Confidence Score (CCC): <span class="highlight">0.9621</span></p>
+              <p class="confidence">Average error on the test set: <span class="highlight">&plusmn;1.02 weeks</span></p>
             </div>
 
             <div class="result-card attention-card">
-              <h3>Grad-CAM Attention Focus</h3>
+              <h3>Plane Attention Weights</h3>
               <p class="card-desc">Contribution of each plane to the final estimation.</p>
               
               <div class="weight-list">
@@ -134,25 +147,25 @@
           </div>
 
           <div class="edge-maps-section">
-            <h3>Extracted 2-Channel Inputs (Original + Sobel Edge)</h3>
+            <h3>What the model saw: cropped scan | Sobel edge map</h3>
             <div class="edge-maps-grid">
               <div class="edge-card">
                 <div class="img-wrapper">
-                  <img id="res-img-axial" src="" alt="Axial Edge Map" class="filtered-img">
+                  <img id="res-img-axial" src="" alt="Axial cropped scan and edge map" class="filtered-img">
                   <div class="scan-overlay"></div>
                 </div>
                 <span>Axial</span>
               </div>
               <div class="edge-card">
                 <div class="img-wrapper">
-                  <img id="res-img-coronal" src="" alt="Coronal Edge Map" class="filtered-img">
+                  <img id="res-img-coronal" src="" alt="Coronal cropped scan and edge map" class="filtered-img">
                   <div class="scan-overlay"></div>
                 </div>
                 <span>Coronal</span>
               </div>
               <div class="edge-card">
                 <div class="img-wrapper">
-                  <img id="res-img-sagittal" src="" alt="Sagittal Edge Map" class="filtered-img">
+                  <img id="res-img-sagittal" src="" alt="Sagittal cropped scan and edge map" class="filtered-img">
                   <div class="scan-overlay"></div>
                 </div>
                 <span>Sagittal</span>
@@ -165,13 +178,13 @@
         <section id="methodology-section" class="state-section">
           <div class="section-header">
             <h2>Model Methodology</h2>
-            <p>Understanding the deep learning pipeline behind NeuroScan.</p>
+            <p>How the model turns three MRI slices into one age estimate.</p>
           </div>
           
           <div class="methodology-grid">
             <div class="methodology-card">
               <h3>System Architecture</h3>
-              <p>A multi-stage pipeline: Attention U-Net for ROI cropping, Sobel edge generation, a ConvNeXt V2 backbone, and simple attention fusion.</p>
+              <p>In training, an Attention U-Net segmented the brain for cropping; this demo uses a faster threshold-and-contour crop. Each crop gets a Sobel edge map as a second channel, goes through a shared ConvNeXt V2 encoder, and attention fusion weighs the three planes.</p>
               <div class="diagram-wrapper">
                 <img src="./architecture_diagram.png" alt="Architecture Diagram">
               </div>

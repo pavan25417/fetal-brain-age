@@ -1,10 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // State
-  const uploads = {
-    axial: null,
-    coronal: null,
-    sagittal: null
-  };
+  const PLANES = ['axial', 'coronal', 'sagittal'];
+
+  // The three picked scans, in the order they were chosen: { dataUrl, plane }
+  let scans = [];
 
   // Elements
   const sections = {
@@ -58,55 +56,74 @@ document.addEventListener('DOMContentLoaded', () => {
   // Remove files
   removeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    ['axial', 'coronal', 'sagittal'].forEach(plane => {
-      uploads[plane] = null;
-      document.getElementById(`preview-${plane}`).src = '';
-      document.getElementById(`res-img-${plane}`).src = '';
-    });
+    clearScans();
+  });
+
+  // Keep clicks on the plane menus from opening the file dialog
+  for (let i = 0; i < 3; i++) {
+    const select = document.getElementById(`plane-${i}`);
+    select.addEventListener('click', (e) => e.stopPropagation());
+    select.addEventListener('change', () => setPlane(i, select.value));
+  }
+
+  function clearScans() {
+    scans = [];
+    for (let i = 0; i < 3; i++) document.getElementById(`preview-${i}`).src = '';
+    PLANES.forEach(plane => { document.getElementById(`res-img-${plane}`).src = ''; });
     previewContainer.classList.add('hidden');
     dropContent.classList.remove('hidden');
     input.value = '';
     checkReadyState();
-  });
+  }
+
+  // Guess the plane from the file name ("..._cor_...", "sagittal.png"), else use pick order
+  function guessPlanes(names) {
+    const hints = { axial: /ax/i, coronal: /cor/i, sagittal: /sag/i };
+    const planes = names.map(name => PLANES.find(p => hints[p].test(name)) || null);
+    const unused = PLANES.filter(p => !planes.includes(p));
+    const seen = new Set();
+    return planes.map(p => {
+      if (p && !seen.has(p)) { seen.add(p); return p; }
+      return unused.shift();
+    });
+  }
+
+  // Give scan i the chosen plane; whichever scan had it takes scan i's old plane
+  function setPlane(i, plane) {
+    const other = scans.findIndex((s, j) => j !== i && s.plane === plane);
+    if (other !== -1) scans[other].plane = scans[i].plane;
+    scans[i].plane = plane;
+    scans.forEach((s, j) => { document.getElementById(`plane-${j}`).value = s.plane; });
+  }
 
   async function handleFiles(files) {
+    files = Array.from(files);
     if (files.length !== 3) {
-      alert("Please select exactly 3 MRI images (Axial, Coronal, Sagittal).");
+      alert("Please select exactly 3 MRI images: one axial, one coronal and one sagittal.");
+      return;
+    }
+    if (!files.every(f => f.type.startsWith('image/'))) {
+      alert('All selected files must be images.');
       return;
     }
 
-    const planes = ['axial', 'coronal', 'sagittal'];
-    const readers = [];
-    const readPromises = [];
+    const dataUrls = await Promise.all(files.map(file => new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target.result);
+      reader.readAsDataURL(file);
+    })));
 
-    for (let i = 0; i < 3; i++) {
-      if (!files[i].type.startsWith('image/')) {
-        alert('All selected files must be images.');
-        return;
-      }
-      const promise = new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => resolve(e.target.result);
-        reader.readAsDataURL(files[i]);
-      });
-      readPromises.push(promise);
-    }
-
-    const results = await Promise.all(readPromises);
-
-    // Validate distinctness
-    if (results[0] === results[1] || results[1] === results[2] || results[0] === results[2]) {
-      alert("Error: Duplicate images detected. Please provide 3 DISTINCT MRI scans.");
+    if (new Set(dataUrls).size !== 3) {
+      alert("Two of these images are the same. Please pick 3 different scans.");
       return;
     }
 
-    // Assign to states
-    for (let i = 0; i < 3; i++) {
-      const plane = planes[i];
-      uploads[plane] = results[i];
-      document.getElementById(`preview-${plane}`).src = results[i];
-      document.getElementById(`res-img-${plane}`).src = results[i];
-    }
+    const planes = guessPlanes(files.map(f => f.name));
+    scans = dataUrls.map((dataUrl, i) => ({ dataUrl, plane: planes[i] }));
+    scans.forEach((scan, i) => {
+      document.getElementById(`preview-${i}`).src = scan.dataUrl;
+      document.getElementById(`plane-${i}`).value = scan.plane;
+    });
 
     dropContent.classList.add('hidden');
     previewContainer.classList.remove('hidden');
@@ -114,8 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function checkReadyState() {
-    const isReady = uploads.axial && uploads.coronal && uploads.sagittal;
-    btnAnalyze.disabled = !isReady;
+    btnAnalyze.disabled = scans.length !== 3;
   }
 
   function switchSection(sectionId) {
@@ -149,17 +165,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (progress > 90) progress = 90; // Hold at 90% until fetch completes
       progressBar.style.width = `${progress}%`;
       
-      if (progress === 20) scanText.innerText = "Extracting ROI via Attention U-Net...";
-      if (progress === 40) scanText.innerText = "Generating Sobel Edge Maps...";
-      if (progress === 60) scanText.innerText = "Processing Features in ConvNeXt V2...";
-      if (progress === 80) scanText.innerText = "Applying Multi-Plane Attention Fusion...";
+      if (progress === 20) scanText.innerText = "Cropping the brain region...";
+      if (progress === 40) scanText.innerText = "Making Sobel edge maps...";
+      if (progress === 60) scanText.innerText = "Running the ConvNeXt V2 encoder...";
+      if (progress === 80) scanText.innerText = "Weighing the three planes...";
     }, 150);
 
     try {
       const formData = new FormData();
-      formData.append("axial", dataURItoBlob(uploads.axial), "axial.jpg");
-      formData.append("coronal", dataURItoBlob(uploads.coronal), "coronal.jpg");
-      formData.append("sagittal", dataURItoBlob(uploads.sagittal), "sagittal.jpg");
+      scans.forEach(scan => {
+        formData.append(scan.plane, dataURItoBlob(scan.dataUrl), `${scan.plane}.png`);
+      });
 
       // Call the Python FastAPI backend (same server in production; the Vite
       // dev server proxies /api to port 8000 while developing).
@@ -208,6 +224,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const axialW = data.weights.axial;
     const sagittalW = data.weights.sagittal;
 
+    PLANES.forEach(plane => {
+      document.getElementById(`res-img-${plane}`).src = data.inputs?.[plane] || '';
+    });
+
     // Animate numbers and bars
     document.getElementById('res-age').innerText = gaWeeks;
     
@@ -224,23 +244,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Reset Flow
   btnReset.addEventListener('click', () => {
-    // Reset state
-    ['axial', 'coronal', 'sagittal'].forEach(plane => {
-      uploads[plane] = null;
-      document.getElementById(`preview-${plane}`).src = '';
-      document.getElementById(`res-img-${plane}`).src = '';
-    });
-    
-    document.getElementById('preview-all-container').classList.add('hidden');
-    document.getElementById('drop-all-content').classList.remove('hidden');
-    document.getElementById('input-all').value = '';
-    
+    clearScans();
+
     document.getElementById('scan-progress').style.width = '0%';
     document.getElementById('bar-coronal').style.width = '0%';
     document.getElementById('bar-axial').style.width = '0%';
     document.getElementById('bar-sagittal').style.width = '0%';
-    
-    checkReadyState();
     switchSection('upload');
   });
 
